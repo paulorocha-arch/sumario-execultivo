@@ -992,6 +992,34 @@ initDD('comprador',[]);
 // Ocultar filtros sem dados no modelo atual
 document.getElementById('wrap-secao').style.display = 'none';
 document.getElementById('wrap-comprador').style.display = 'none';
+
+// Pré-aquece o backend (Render dorme após inatividade) e carrega dados automaticamente
+(function wakeAndLoad() {
+  const tbody = document.getElementById('tabela-lojas');
+  tbody.innerHTML = '<tr class="loading-row"><td colspan="10"><span class="spinner-inline"></span>Iniciando servidor...</td></tr>';
+  let carregado = false;
+
+  function iniciar() {
+    if (carregado) return;
+    carregado = true;
+    carregarDados();
+  }
+
+  // Ping de saúde — acorda o servidor se estiver dormindo
+  fetch(BACKEND_URL + '/api/health')
+    .then(function() { iniciar(); })
+    .catch(function() { iniciar(); });
+
+  // Se demorar mais de 8s, atualiza a mensagem
+  setTimeout(function() {
+    if (!carregado) {
+      tbody.innerHTML = '<tr class="loading-row"><td colspan="10"><span class="spinner-inline"></span>Aguardando servidor iniciar... (pode levar até 60s na primeira carga)</td></tr>';
+    }
+  }, 8000);
+
+  // Fallback: garante que carrega mesmo se o health check travar
+  setTimeout(function() { iniciar(); }, 70000);
+})();
 </script>
 
 </body>
